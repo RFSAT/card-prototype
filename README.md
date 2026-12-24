@@ -20,9 +20,11 @@ On Samsung phones, set NFC to **Standard** mode. Basic mode can stop a phone act
 
 ## Build
 
-GitHub Actions tests and builds every push; the APK is attached to the run. With the usual `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` repository secrets it is a signed release APK, otherwise a debug APK.
+GitHub Actions tests every push, then builds a signed release APK and a Google Play bundle (AAB), attached to the run. There is no debug build.
 
-`./gradlew :app:testDebugUnitTest -PbankDir=<path to _RFSAT-CreditCard>` runs the same tests against the real lab bank.
+It needs the usual repository secrets: `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Without them only the tests run.
+
+`./gradlew :app:testReleaseUnitTest -PbankDir=<path to _RFSAT-CreditCard>` runs the same tests against the real lab bank.
 
 The message format is described in `PROTOCOL.md` in the `_RFSAT-CreditCard` folder. `app/src/test/resources/vectors.json` is a copy of its sample messages.
 

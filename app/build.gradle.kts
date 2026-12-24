@@ -1,7 +1,7 @@
 plugins { id("com.android.application") }
 
-// The one place to change the app version.
-val appVersion = "0.1.0"
+// The one place to change the app version. Raise it for every new version: the build number follows from it.
+val appVersion = "0.1.1"
 val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
 
 android {
@@ -26,6 +26,8 @@ android {
             }
         }
     }
+    // Release only: the tests run on the release build and there is no debug build at all (see the end of this file).
+    testBuildType = "release"
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -55,4 +57,8 @@ tasks.withType<Test>().configureEach {
         events("passed", "failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("debug")) { it.enable = false }
 }

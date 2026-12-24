@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Builds are now release only: a signed APK and a Google Play bundle. No change to the app itself.
+
 ## 0.1.0
 
 - First version, with Phone and Card modes.
