@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Card attack simulator</title>
+<meta name="claude:search" content="Interactive simulator that runs twelve payment fraud attacks against four designs of bank card: today's chip card, a card with its own data link, one with biometrics, and a hardened version. Pick an attack, switch protections on or off, run it step by step or 1,000 times, and compare success rates in a heat table. Stone, black and brick styling with a drawn card. A security what-if model or threat model toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#f1ede7);--panel:light-dark(#fff,#24211e);--rule:light-dark(#c9c4bc,#443f39);--soft:light-dark(#5b554d,#b5ada2);--hit:light-dark(#c8371e,#f0674c);--onhit:light-dark(#fff,#1a0d09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;margin:0 0 8px}p{margin:0 0 14px;max-width:66ch}
+button,select{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true],.go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.note{color:var(--soft);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);margin-top:20px}
+#card{width:100%;display:block}.pick label{display:block;font-weight:700;margin-bottom:6px}.pick select{width:100%;font-size:16px}
+#story{margin:12px 0}#gates{list-style:none;margin:0 0 14px;padding:0;border-top:2px solid var(--ink)}
+#gates li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 8px;border-bottom:1px solid var(--rule);transition:background .2s}
+#gates b{line-height:1.3}#gates span{font-size:14px;color:var(--soft);grid-column:1}#gates em{font-style:normal;font-weight:700;grid-column:2;grid-row:1;text-align:right}
+#gates .pass{background:var(--hit);color:var(--onhit)}#gates .stop{background:var(--ink);color:var(--bg)}#gates .pass span,#gates .stop span{color:inherit}
+#gates .skip{opacity:.4}
+#verdict{font-size:20px;font-weight:700;line-height:1.3;min-height:2.6em;margin:14px 0 0}
+@media(max-width:680px){.stage{grid-template-columns:minmax(0,1fr)}#card{max-width:340px;margin:auto}}
+</style>
+<section class="band"><div class="in">
+<h1>Card attack simulator</h1>
+<p>Choose a card, choose an attack, and see which check stops it. Percentages are the attacker's chance of getting past each check.</p>
+<div class="row" id="presets" role="group" aria-label="Card design"></div>
+<div class="stage">
+<div>
+<svg id="card" viewBox="0 0 400 262" role="img" aria-label="Drawing of the selected card">
+<rect x="10" y="14" width="384" height="242" rx="18" fill="#000" opacity=".22"/>
+<rect x="6" y="6" width="384" height="242" rx="18" fill="#26221f"/>
+<path d="M6 176C120 120 250 230 390 120V230a18 18 0 0 1-18 18H24a18 18 0 0 1-18-18z" fill="#c8371e"/>
+<path d="M6 206C130 150 260 250 390 158V230a18 18 0 0 1-18 18H24a18 18 0 0 1-18-18z" fill="#a52a15"/>
+<g><rect x="32" y="62" width="50" height="38" rx="6" fill="#d9c79a"/><path d="M32 75h16v13H32M82 75H66v13h16M48 62v38M66 62v38" fill="none" stroke="#7d6c42" stroke-width="1.5"/></g>
+<text x="32" y="38" fill="#fff" font-size="17" font-weight="700">Example Bank</text>
+<g id="fLink" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M340 40a22 22 0 0 1 32 0M347 48a12 12 0 0 1 18 0"/><circle cx="356" cy="56" r="2"/></g>
+<g id="fDisp"><rect x="104" y="60" width="264" height="74" rx="8" fill="#e9efe4" stroke="#0b0a09" stroke-width="3"/><text id="t1" x="118" y="86" fill="#141210" font-size="15"></text><text id="t2" x="118" y="118" fill="#141210" font-size="24" font-weight="700"></text></g>
+<g id="fBio"><rect x="304" y="172" width="60" height="60" rx="14" fill="#141210" stroke="#f1ede7" stroke-width="2"/><path d="M319 212c-3-22 4-30 15-30s18 8 15 30M326 217c-3-20 1-27 8-27s11 7 8 27M334 200v20" fill="none" stroke="#f1ede7" stroke-width="3" stroke-linecap="round"/></g>
+<text x="32" y="222" fill="#fff" font-size="18" letter-spacing="2">•••• •••• •••• 0000</text>
+<g id="fDead"><rect x="98" y="104" width="204" height="44" rx="6" fill="#fff"/><text id="stamp" x="200" y="133" text-anchor="middle" font-size="22" font-weight="700" fill="#c8371e"></text></g>
+</svg>
+<p class="note" id="desc" style="margin-top:14px"></p>
+</div>
+<div class="pick">
+<label for="atk">Attack</label><select id="atk"></select>
+<p id="story"></p>
+<ol id="gates"></ol>
+<div class="row"><button class="go" id="run">Run the attack</button><button id="many">Run 1,000 times</button></div>
+<p id="verdict" aria-live="polite"></p>
+</div></div></div></section>
+
+<style>
+.build{background:var(--panel)}.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px;margin-top:12px}
+.opts label{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);cursor:pointer}
+.opts input{width:22px;height:22px;margin:2px 0;accent-color:var(--hit)}.opts small{display:block;font-size:14px;color:var(--soft)}
+.lost{margin-top:16px;display:grid;gap:6px;max-width:460px}.lost label{font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px 40px;margin-top:26px;border-top:2px solid var(--ink);padding-top:16px}.sum strong{display:block;font-size:40px;line-height:1.1}
+</style>
+<section class="band build"><div class="in">
+<h2>Build your own card</h2>
+<p>Switch protections on and off. The attack above and the figures below update at once.</p>
+<div class="opts" id="opts"></div>
+<div class="lost"><label for="off">When the card has no signal</label><select id="off"><option value="limit">Pay offline, up to a €100 limit</option><option value="refuse">Refuse the payment</option><option value="terminal">Send the signature through the shop's terminal</option></select><span class="note" id="offnote"></span></div>
+<div class="sum"><div><strong id="sAvg"></strong>average attacker success across all 12 attacks</div><div><strong id="sWorst"></strong><span id="sWorstN"></span></div><div><strong id="sRef"></strong>of your own genuine payments refused</div></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}
+th{font-size:14px;text-align:center;padding:8px 4px;border-bottom:2px solid var(--ink);vertical-align:bottom}th:first-child{text-align:left}
+td{border-bottom:2px solid var(--bg);text-align:center;font-weight:700;padding:6px 4px}td.name{text-align:left;font-weight:500;padding:0}
+td.name button{border:0;background:none;padding:8px 6px 8px 0;text-align:left;width:100%;line-height:1.25;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+td.name button[aria-pressed=true]{color:var(--hit);background:none;font-weight:700}
+@media(max-width:600px){table{font-size:13px}th{font-size:13px}td.name{width:33%}td.name button{font-size:14px}}
+</style>
+<section class="band"><div class="in">
+<h2>Scams survive every design</h2>
+<p>Attacker success rate for each attack and card. Darker brick means the attack works more often. Tap an attack to load it above.</p>
+<div class="scroll"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="note" style="margin-top:12px">Biometrics replace the PIN in this model, so a copied fingerprint is a new route in. Turn off liveness detection to see how much that matters.</p>
+</div></section>
+
+<style>.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 36px;margin:14px 0 20px}.sl label{display:flex;justify-content:space-between;gap:12px;font-weight:700}.sl input{width:100%;height:44px;accent-color:var(--hit)}</style>
+<section class="band build"><div class="in">
+<h2>Change the assumptions</h2>
+<p>All probabilities here are illustrative guesses, not measured fraud statistics. Use the simulator to compare designs, not to forecast losses.</p>
+<div class="sl" id="sl"></div>
+<button id="reset">Reset everything</button>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const O=[['link','Own data link to the bank','Instant alerts and freezing, independent of the shop'],['display','Own screen with approve button','Shows the real amount and payee before you agree'],['sign','Signature on every payment','Binds amount, payee and a one-time number, online too'],['bio','Fingerprint or face match','Replaces the PIN and is checked inside the card'],['live','Liveness detection','Tells a real finger or face from a copy'],['nofall','No magnetic stripe or typed numbers','Closes the older ways to pay'],['iso','Keys isolated from the radio','A hacked modem cannot reach the secure element'],['enrol','In-person identity check for new cards','Stops an impostor ordering a card in your name'],['duress','Duress finger or PIN','Appears to work, but silently alerts the bank']];
+const mk=(s,off)=>Object.assign({off},Object.fromEntries(O.map(o=>[o[0],s.split(' ').includes(o[0])])));
+const P=[
+['today','Today’s card','Today',mk('','limit'),'Chip, contactless, PIN and a magnetic stripe. The shop’s terminal is the only screen you see.'],
+['conn','Connected','Connected',mk('link display sign','refuse'),'Adds its own link, screen and signatures. Older ways to pay still work, and the keys share a chip with the radio.'],
+['bio','Connected + biometric','+ Biometric',mk('link display sign bio live','refuse'),'As the connected card, with a fingerprint or face match in place of the PIN.'],
+['hard','Hardened','Hardened',mk('link display sign bio live nofall iso enrol duress','terminal'),'Every protection on. With no signal, the signed approval travels through the shop’s terminal.']];
+const D={vig:70,far:3,nos:3};
+const SL=[['vig','You notice a wrong or unexpected request',0,100,1],['far','A copied fingerprint beats liveness detection',0,30,1],['nos','Payments made where there is no signal',0,20,1]];
+let S={c:{...P[2][3]},a:'term',v:{...D}};
+try{const x=JSON.parse(localStorage.getItem('cardsim'));if(x&&x.c&&x.v)S={c:{...S.c,...x.c},a:x.a||'term',v:{...D,...x.v}}}catch(e){}
+const g=(n,p,w)=>({n,p,w});
+const trust=c=>c.display&&(c.sign||c.link),miss=()=>1-S.v.vig/100;
+const spoof=c=>c.live?S.v.far/100:.35;
+const freeze=c=>c.link?g('Card frozen in time',.4,'The link lets you freeze it at once'):g('Card reported in time',.7,'You have to notice and call the bank');
+const see=()=>g('You check the card’s own screen',miss(),'An unexpected request should be refused');
+const thief=c=>g('Biometric match',spoof(c)*.3,'The thief needs a usable copy of your fingerprint or face');
+const A=[
+['cnp','Stolen number online',480,'Your card number, expiry date and CVV leak from a web shop. A criminal types them in elsewhere.',c=>[g('Bank’s online checks',.25,'Risk scoring or an extra confirmation step'),...(c.sign?[c.nofall?g('Signature required',0,'The physical card never signed this payment'):g('Signature required',.5,'Some shops still accept a typed number')]:[]),...(c.link&&trust(c)&&!c.sign?[see()]:[])]],
+['clone','Cloned magnetic stripe',350,'A skimmer copies the stripe and the criminal writes it to a blank card.',c=>c.nofall?[g('Stripe accepted',0,'This card has no stripe to copy')]:[g('Terminal accepts a swipe',.3,'Many terminals insist on the chip'),g('Bank’s risk scoring',.5,'A swipe on a chip card looks suspicious'),...(c.link&&trust(c)?[see()]:[])]],
+['tap','Stolen card, small taps',50,'A pickpocket takes the card and makes small contactless purchases.',c=>[freeze(c),c.bio?thief(c):g('Contactless limit',.8,c.display?'The thief can press approve too':'No PIN is asked for small amounts')]],
+['pin','Stolen card and PIN',900,'The thief watched you type your PIN before taking the card.',c=>[freeze(c),c.bio?thief(c):g('PIN check',1,'The thief knows the PIN')]],
+['jam','Stolen card, jammed signal',100,'The thief blocks the card’s signal so that your freeze never reaches it.',c=>{
+ if(!c.link)return[g('Signal blocked',1,'This card has no link to block'),freeze(c),c.bio?thief(c):g('Contactless limit',.8,'No PIN is asked for small amounts')];
+ const b=c.bio?[thief(c)]:[];
+ if(c.off==='refuse')return[g('No signal, no payment',0,'The card will not pay without the bank')];
+ if(c.off==='terminal')return[g('Bank reached through the terminal',.4,'Your freeze still applies'),...b];
+ return[g('Offline limit',1,'Accepted up to €100 without asking the bank'),...b]}],
+['relay','Relay attack',50,'Someone holds a reader near your pocket and relays the signal to a distant shop.',c=>[g('Relay timing',.6,'The relayed signal must be fast enough'),...(trust(c)?[see()]:[]),...(c.bio?[g('Biometric match',.02,'The card is in your pocket, untouched')]:[])]],
+['term','Tampered terminal',900,'The shop’s terminal shows €9.00 but requests €900.00.',c=>[g('Bank’s risk scoring',.6,'An unusual amount may be flagged'),trust(c)?g('You check the card’s own screen',miss(),'It shows €900.00, whatever the terminal says'):g('You check the terminal',1,'It shows the false €9.00'),...(c.bio?[g('Biometric match',1,'It really is you, so this check passes')]:[])]],
+['spoof','Copied biometric',900,'A determined attacker has your card and a good copy of your fingerprint or face.',c=>[freeze(c),c.bio?g('Biometric match',spoof(c),c.live?'Liveness detection looks for a real finger or face':'Nothing checks that the finger is real'):g('PIN check',.0003,'No biometric here: three guesses at a four-digit PIN')]],
+['enrol','Fake replacement card',1500,'An impostor persuades the bank to issue or enrol a new card in your name.',c=>[c.enrol?g('Identity check',.02,'Must appear in person with documents'):g('Identity check',.2,'Answers security questions by phone'),g('Card checks',1,'The new card is genuine, so everything verifies')]],
+['modem','Hacked modem',1200,'An attacker breaks into the card remotely through its radio and network software.',c=>c.link?[g('Working exploit',.1,'Needs an unpatched flaw in the radio software'),c.iso?g('Key isolation',.02,'The keys sit in a separate secure element'):g('Key isolation',.8,'The radio can reach the keys, screen and sensor')]:[g('Remote access',0,'No link, so nothing to attack remotely')]],
+['scam','You are tricked',2000,'A caller posing as the bank’s fraud team persuades you to approve a transfer.',c=>[g('You doubt the story',.4,'Pressure and urgency work on many people'),...(trust(c)?[g('Payee shown on the card',.8,'An odd name may make you stop')]:[]),g('Card checks',1,'You approved it yourself, so everything verifies')]],
+];
+A.splice(A.findIndex(a=>a[0]==='enrol'),0,['force','You are forced',600,'Someone threatens you until you approve a payment.',c=>[g('Bank’s limits',.7,'Large or unusual payments may be held'),c.duress?g('Duress signal',.3,'The bank sees the alert and blocks the money'):g('Your approval',1,'You have no safe way to refuse')]]);
+const N=A.length;
+const pr=G=>G.reduce((x,y)=>x*y.p,1);
+const pc=p=>p===0?'0%':p<.001?'<0.1%':(p*100).toFixed(p<.0995?1:0).replace(/\.0$/,'')+'%';
+const at=()=>A.find(a=>a[0]===S.a)||A[0];
+const same=c=>P.find(p=>p[3].off===c.off&&O.every(o=>p[3][o[0]]===c[o[0]]));
+let tok=0;
+$('presets').innerHTML=P.map(p=>`<button data-p="${p[0]}">${p[1]}</button>`).join('');
+$('atk').innerHTML=A.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');
+$('opts').innerHTML=O.map(o=>`<label><input type="checkbox" id="o-${o[0]}"><span><b>${o[1]}</b><small>${o[2]}</small></span></label>`).join('');
+$('sl').innerHTML=SL.map(s=>`<div><label for="s-${s[0]}"><span>${s[1]}</span><output id="v-${s[0]}"></output></label><input type="range" id="s-${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></div>`).join('');
+const stamp=t=>{$('fDead').style.display=t?'':'none';$('stamp').textContent=t||''};
+function draw(){
+ tok++;const c=S.c,a=at(),G=a[4](c),m=same(c),eur='€'+a[2].toLocaleString('en-IE');
+ for(const b of $('presets').children)b.setAttribute('aria-pressed',!!m&&m[0]===b.dataset.p);
+ $('atk').value=a[0];$('story').textContent=a[3];
+ $('desc').textContent=m?m[4]:'Your own combination of protections.';
+ for(const[f,k]of[['fLink','link'],['fDisp','display'],['fBio','bio']])$(f).style.display=c[k]?'':'none';
+ $('t1').textContent=trust(c)?'Approve payment?':'Terminal says';$('t2').textContent=trust(c)?eur+(a[2]%1?'':'.00'):'€9.00';stamp('');
+ $('gates').innerHTML=G.map(x=>`<li><b>${x.n}</b><em>${pc(x.p)}</em><span>${x.w}</span></li>`).join('');
+ $('verdict').textContent=`The attacker wins ${pc(pr(G))} of the time, taking ${eur} each time.`;
+ $('run').disabled=false;
+ for(const o of O)$('o-'+o[0]).checked=c[o[0]];
+ $('off').value=c.off;$('off').disabled=!c.link;$('offnote').textContent=c.link?'':'Applies only to a card with its own data link.';
+ const R=A.map(z=>[z[1],pr(z[4](c))]),w=R.reduce((x,y)=>y[1]>x[1]?y:x);
+ $('sAvg').textContent=pc(R.reduce((s,r)=>s+r[1],0)/N);$('sWorst').textContent=pc(w[1]);$('sWorstN').textContent='weakest point: '+w[0].toLowerCase();
+ $('sRef').textContent=pc(1-(c.link&&c.off==='refuse'?1-S.v.nos/100:1)*(c.bio?.98:1));
+ const cols=m?P.map(p=>[p[2],p[3]]):[...P.map(p=>[p[2],p[3]]),['Yours',c]];
+ $('th').innerHTML='<th scope="col">Attack</th>'+cols.map(x=>`<th scope="col">${x[0]}</th>`).join('');
+ $('tb').innerHTML=A.map(z=>`<tr><td class="name"><button data-a="${z[0]}" aria-pressed="${z[0]===S.a}">${z[1]}</button></td>`+cols.map(x=>{const p=pr(z[4](x[1])),k=p?Math.round(8+Math.min(1,Math.sqrt(p/.7))*92):0;return`<td style="background:color-mix(in srgb,var(--hit) ${k}%,var(--panel));color:${k>62?'var(--onhit)':'var(--ink)'}">${pc(p)}</td>`}).join('')+'</tr>').join('');
+ for(const s of SL){$('s-'+s[0]).value=S.v[s[0]];$('v-'+s[0]).textContent=S.v[s[0]]+'%'}
+ try{localStorage.setItem('cardsim',JSON.stringify(S))}catch(e){}
+}
+const wait=t=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?0:t));
+async function run(){
+ draw();const me=tok,a=at(),G=a[4](S.c),L=[...$('gates').children];$('run').disabled=true;$('verdict').textContent='Attack in progress…';
+ for(let i=0;i<G.length;i++){
+  await wait(700);if(me!==tok)return;
+  const ok=Math.random()<G[i].p;L[i].className=ok?'pass':'stop';L[i].querySelector('em').textContent=ok?'Got past':'Stopped';
+  if(!ok){L.slice(i+1).forEach(l=>l.className='skip');stamp('BLOCKED');$('verdict').textContent=`Blocked at “${G[i].n}”. Nothing was taken.`;$('run').disabled=false;return}
+ }
+ stamp('PAID OUT');$('verdict').textContent=`The attack worked. €${a[2].toLocaleString('en-IE')} is gone.`;$('run').disabled=false;
+}
+$('run').onclick=run;
+$('many').onclick=()=>{draw();const a=at(),G=a[4](S.c),st=G.map(()=>0);let w=0;
+ for(let i=0;i<1000;i++){const k=G.findIndex(x=>Math.random()>=x.p);k<0?w++:st[k]++}
+ [...$('gates').children].forEach((l,i)=>l.querySelector('em').textContent=st[i].toLocaleString('en-IE')+' stopped');
+ $('verdict').textContent=`${w.toLocaleString('en-IE')} of 1,000 attacks worked, taking €${(w*a[2]).toLocaleString('en-IE')}. The model predicts ${pc(pr(G))}.`};
+$('presets').onclick=e=>{const p=P.find(p=>p[0]===e.target.dataset.p);if(p){S.c={...p[3]};draw()}};
+$('atk').onchange=e=>{S.a=e.target.value;draw()};
+$('off').onchange=e=>{S.c.off=e.target.value;draw()};
+$('opts').onchange=e=>{S.c[e.target.id.slice(2)]=e.target.checked;draw()};
+$('sl').oninput=e=>{S.v[e.target.id.slice(2)]=+e.target.value;draw()};
+$('tb').onclick=e=>{const k=e.target.dataset.a;if(k){S.a=k;draw();document.querySelector('.pick').scrollIntoView({block:'start'})}};
+$('reset').onclick=()=>{S={c:{...P[2][3]},a:'term',v:{...D}};draw()};
+document.querySelector('.sum div').lastChild.textContent=`average attacker success across all ${N} attacks`;
+draw();
+}
+</script></body></html>

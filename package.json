@@ -1,0 +1,13 @@
+{
+  "name": "card-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/prototype.test.js",
+    "start": "node server/server.js",
+    "vectors": "node test/make-vectors.js",
+    "build": "node web/build.js"
+  }
+}

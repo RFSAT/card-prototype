@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Signing card prototype</title>
+<meta name="claude:search" content="Working software prototype of a payment card with its own e-paper screen and fingerprint sensor. Send a payment from a phone to a virtual card, approve it with a finger, and watch a simulated bank check the signature. Switch on attacks such as a changed amount, a lying phone or a replayed approval. Stone, black and brick styling with a drawn card and a live message log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#f1ede7);--panel:light-dark(#fff,#24211e);--rule:light-dark(#c9c4bc,#443f39);--soft:light-dark(#5b554d,#b5ada2);--hit:light-dark(#c8371e,#f0674c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}p{margin:0 0 12px;max-width:66ch}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border:1.5px solid var(--ink);background:var(--panel);border-radius:6px;padding:8px 14px;width:100%}
+button{cursor:pointer}.go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}label{display:block;font-weight:700;margin:10px 0 4px}
+.note{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:22px}
+#phone,#bank{border-top:2px solid var(--ink);padding-top:12px}
+svg{width:100%;display:block}.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#says{font-size:18px;font-weight:700;min-height:3em;margin:14px 0 0}
+#outcome{font-size:20px;font-weight:700;line-height:1.3;border-top:2px solid var(--ink);padding-top:14px;margin-top:22px;max-width:none;min-height:4em}
+#outcome small{display:block;font-size:16px;font-weight:400;max-width:70ch;margin-top:4px}
+dl{margin:0;display:grid;gap:10px}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-weight:700;font-size:20px;overflow-wrap:anywhere}#bank button{margin-top:10px}
+.flash #scr{animation:f .5s steps(2)}@keyframes f{50%{filter:invert(1)}}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr)}#dev{max-width:440px}#outcome{position:sticky;bottom:0;background:var(--bg);padding-bottom:12px;margin-bottom:0}#outcome small{font-size:14px}}
+</style>
+<section class="band"><div class="in">
+<h1>Signing card prototype</h1>
+<p>Send a payment, read the card’s screen, then press a finger. The signatures are real; the bank, card and money are simulated.</p>
+<div class="three">
+<div id="phone"><h2>Phone</h2><p class="note">Carries the messages. Never trusted.</p>
+<label for="payee">Pay to</label><input id="payee" value="Example Shop" maxlength="32" autocomplete="off">
+<label for="amount">Amount in euros</label><input id="amount" value="25.00" inputmode="decimal" autocomplete="off">
+<label for="attack">What the phone does</label><select id="attack">
+<option value="honest">Behaves honestly</option><option value="alter">Changes the amount in the request</option><option value="lie">Requests 10 times more than it shows</option><option value="replay">Sends the approval twice</option><option value="move">Uses your approval for another payment</option><option value="late">Holds the approval until it expires</option></select>
+<button class="go" id="send" style="margin-top:14px">Send to card</button>
+<p id="says"></p></div>
+<div id="dev"><h2>Card</h2><p class="note">Shows what it signs. Holds the key.</p>
+<svg id="card" viewBox="0 0 400 262" role="img" aria-label="Payment card with screen and fingerprint sensor">
+<rect x="10" y="14" width="384" height="242" rx="18" fill="#000" opacity=".22"/><rect x="6" y="6" width="384" height="242" rx="18" fill="#26221f"/>
+<path d="M6 206C130 150 260 250 390 158V230a18 18 0 0 1-18 18H24a18 18 0 0 1-18-18z" fill="#c8371e"/>
+<text x="28" y="36" fill="#fff" font-size="16" font-weight="700">Example Bank</text>
+<rect x="28" y="70" width="46" height="36" rx="6" fill="#d9c79a"/><path d="M28 82h15v12H28M74 82H59v12h15M43 70v36M59 70v36" fill="none" stroke="#7d6c42" stroke-width="1.5"/>
+<g id="scr"><rect x="92" y="50" width="280" height="106" rx="6" fill="#e9ebe3" stroke="#0b0a09" stroke-width="3"/><text id="l1" x="106" y="76" font-size="15" fill="#141210"></text><text id="l2" x="106" y="110" font-size="30" font-weight="700" fill="#141210"></text><text id="l3" x="106" y="140" font-size="15" fill="#141210"></text></g>
+<rect x="312" y="178" width="56" height="56" rx="13" fill="#141210" stroke="#f1ede7" stroke-width="2"/><path d="M326 216c-3-21 4-28 14-28s17 7 14 28M333 220c-3-19 1-25 7-25s10 6 7 25M340 204v18" fill="none" stroke="#f1ede7" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<p id="live" class="note" aria-live="polite" style="margin:10px 0 0;min-height:1.5em"></p>
+<div class="keys"><button data-f="owner">Your finger</button><button data-f="duress">Duress finger</button><button data-f="stranger">Someone else’s finger</button><button id="no">Decline</button></div></div>
+<div id="bank"><h2>Bank</h2><p class="note">Checks every approval.</p>
+<dl><div><dt>Balance</dt><dd id="bal"></dd></div><div><dt>Last decision</dt><dd id="dec">None yet</dd></div><div><dt>Card status</dt><dd id="stat"></dd></div></dl>
+<button id="freeze">Freeze card</button><button id="fresh">Issue a new card</button></div>
+</div>
+<p id="outcome" aria-live="polite">Ready.<small>Try an honest payment first, then change what the phone does.</small></p>
+</div></section>
+<style>.log{background:var(--panel)}#log{list-style:none;margin:14px 0 0;padding:0}#log li{border-top:1px solid var(--rule);padding:10px 0;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:2px 20px}#log code{grid-column:2;font-size:13px;color:var(--soft);overflow-wrap:anywhere}#log .bad{color:var(--hit);font-weight:700}@media(max-width:600px){#log li{grid-template-columns:minmax(0,1fr)}#log code{grid-column:1}}</style>
+<section class="band log"><div class="in"><h2>Messages</h2><p class="note">Newest first. These are the actual bytes, the same ones the Android app and card hardware will exchange.</p><ol id="log"></ol></div></section>
+<script type="module">
+// ---- protocol.js
+// Message format shared by the bank, the card, the phone app and the firmware.
+// All integers are big-endian. See PROTOCOL.md.
+const subtle = globalThis.crypto.subtle;
+const EC = { name: 'ECDSA', namedCurve: 'P-256' };
+const SIG = { name: 'ECDSA', hash: 'SHA-256' };
+const MAGIC = Uint8Array.of(0x43, 0x50, 0x50, 0x31); // "CPP1"
+const AID = Uint8Array.of(0xf0, 0x43, 0x41, 0x52, 0x44, 0x50, 0x31); // F0 "CARDP1"
+const REQ_FIXED = 48, APPROVAL_LEN = 121, SIG_LEN = 64;
+const STATUS = { normal: 1, duress: 2 };
+const INS = { SELECT: 0xa4, INFO: 0x10, PUT: 0x20, RESULT: 0x30, CANCEL: 0x40 };
+const SW = {
+  OK: 0x9000, PENDING: 0x9001, BUSY: 0x6901, LOCKED: 0x6983, BAD_BANK_SIG: 0x6984,
+  DECLINED: 0x6985, NO_REQUEST: 0x6986, BAD_DATA: 0x6a80, NOT_SELECTED: 0x6999,
+  WRONG_LENGTH: 0x6700, BAD_INS: 0x6d00, BAD_CLA: 0x6e00,
+};
+
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+function unhex(s) {
+  if (typeof s !== 'string' || s.length % 2 || /[^0-9a-f]/i.test(s)) throw new Error('bad hex');
+  return Uint8Array.from(s.match(/../g) ?? [], x => parseInt(x, 16));
+}
+function concat(...parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+const same = (a, b) => a.length === b.length && a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0;
+const random = n => globalThis.crypto.getRandomValues(new Uint8Array(n));
+const u32 = n => Uint8Array.of(n >>> 24, n >>> 16, n >>> 8, n);
+const rd32 = (b, i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+const isU32 = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+
+// Printable ASCII only: the card can draw it, and look-alike letters can't disguise a payee.
+const validPayee = s => typeof s === 'string' && /^[\x21-\x7e]([\x20-\x7e]{0,30}[\x21-\x7e])?$/.test(s);
+
+function encodeRequest(r) {
+  if (r.cardId.length !== 8 || r.txId.length !== 8 || r.nonce.length !== 16) throw new Error('bad id length');
+  if (!isU32(r.amount) || r.amount === 0) throw new Error('bad amount');
+  if (!Number.isInteger(r.currency) || r.currency < 0 || r.currency > 999) throw new Error('bad currency');
+  if (!isU32(r.expires)) throw new Error('bad expiry');
+  if (!validPayee(r.payee)) throw new Error('bad payee');
+  const name = new TextEncoder().encode(r.payee);
+  return concat(MAGIC, [0x01], r.cardId, r.txId, r.nonce, u32(r.amount),
+    [r.currency >> 8, r.currency & 255], u32(r.expires), [name.length], name);
+}
+function decodeRequest(b) {
+  if (b.length < REQ_FIXED + 1 || !same(b.slice(0, 4), MAGIC) || b[4] !== 0x01) throw new Error('bad header');
+  if (b.length !== REQ_FIXED + b[47]) throw new Error('bad length');
+  const r = {
+    cardId: b.slice(5, 13), txId: b.slice(13, 21), nonce: b.slice(21, 37), amount: rd32(b, 37),
+    currency: (b[41] << 8) | b[42], expires: rd32(b, 43), payee: String.fromCharCode(...b.slice(48)),
+  };
+  if (r.amount === 0 || r.currency > 999 || !validPayee(r.payee)) throw new Error('bad field');
+  return r;
+}
+
+const approvalBody = (digest, counter) => concat(MAGIC, [0x02], digest, u32(counter));
+function decodeApproval(b) {
+  if (b.length !== APPROVAL_LEN || !same(b.slice(0, 4), MAGIC) || b[4] !== 0x02) throw new Error('bad approval');
+  return { digest: b.slice(5, 37), counter: rd32(b, 37), body: b.slice(0, 41), tag: b.slice(41, 57), signed: b.slice(0, 57), sig: b.slice(57) };
+}
+
+const sha256 = async b => new Uint8Array(await subtle.digest('SHA-256', b));
+const newKeyPair = () => subtle.generateKey(EC, false, ['sign', 'verify']);
+const exportPub = async k => new Uint8Array(await subtle.exportKey('raw', k));
+const importPub = b => subtle.importKey('raw', b, EC, true, ['verify']);
+const sign = async (key, b) => new Uint8Array(await subtle.sign(SIG, key, b));
+const verify = (key, sig, b) => subtle.verify(SIG, key, sig, b);
+// The tag tells the bank whether the owner used the normal or the duress finger.
+// Without the shared key both look like random bytes, so a phone can't tell them apart.
+async function statusTag(macKey, body, status) {
+  const k = await subtle.importKey('raw', macKey, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await subtle.sign('HMAC', k, concat(body, [status]))).slice(0, 16);
+}
+function apdu(ins, data = new Uint8Array(0)) {
+  if (data.length > 255) throw new Error('APDU data too long');
+  const head = ins === INS.SELECT ? [0x00, ins, 0x04, 0x00] : [0x80, ins, 0x00, 0x00];
+  return data.length ? concat(head, [data.length], data, [0]) : Uint8Array.from([...head, 0]);
+}
+const splitResponse = r => ({ data: r.slice(0, -2), sw: (r[r.length - 2] << 8) | r[r.length - 1] });
+
+// ---- bank.js
+// Simulated bank. Holds everything in memory. For lab use only.
+
+class BankError extends Error { constructor(code) { super(code); this.code = code; } }
+
+class Bank {
+  static async create(opts = {}) {
+    const b = new Bank();
+    b.now = opts.now ?? (() => Math.floor(Date.now() / 1000));
+    b.ttl = opts.ttl ?? 120;
+    b.limit = opts.limit ?? 100000;
+    b.keys = await newKeyPair();
+    b.pub = await exportPub(b.keys.publicKey);
+    b.cards = new Map(); b.payments = new Map(); b.log = [];
+    return b;
+  }
+  note(event, extra = {}) { this.log.push({ at: this.now(), event, ...extra }); }
+
+  // Registers a card's public key. The card keeps its private key.
+  async personalise(pubBytes, balance = 250000) {
+    let key;
+    try { key = await importPub(pubBytes); } catch { throw new BankError('bad_public_key'); }
+    const cardId = random(8), macKey = random(32);
+    this.cards.set(hex(cardId), { key, macKey, balance, frozen: false, alert: false, counter: 0 });
+    this.note('card_issued', { card: hex(cardId) });
+    return { cardId, macKey, bankPub: this.pub };
+  }
+  card(id) { const c = this.cards.get(id); if (!c) throw new BankError('unknown_card'); return c; }
+  freeze(id, on = true) { this.card(id).frozen = !!on; this.note(on ? 'card_frozen' : 'card_unfrozen', { card: id }); }
+
+  async createPayment({ card, amount, payee, currency = 978 }) {
+    const c = this.card(card);
+    if (!Number.isInteger(amount) || amount <= 0) throw new BankError('bad_amount');
+    if (!validPayee(payee)) throw new BankError('bad_payee');
+    if (currency !== 978) throw new BankError('unsupported_currency');
+    if (c.frozen) throw new BankError('card_frozen');
+    if (amount > this.limit) throw new BankError('over_limit');
+    const txId = random(8), expires = this.now() + this.ttl;
+    const request = encodeRequest({ cardId: Uint8Array.from(card.match(/../g), x => parseInt(x, 16)), txId, nonce: random(16), amount, currency, expires, payee });
+    const id = hex(txId), signed = concat(request, await sign(this.keys.privateKey, request));
+    this.payments.set(id, { id, card, amount, payee, expires, digest: await sha256(request), state: 'pending' });
+    this.note('payment_created', { payment: id, amount, payee });
+    return { id, request: signed, expires };
+  }
+
+  // Checks an approval. All checks that matter are repeated after the last await,
+  // so two copies sent at the same moment can't both be paid.
+  async submitApproval(id, bytes) {
+    const p = this.payments.get(id);
+    const refuse = code => { this.note('approval_refused', { payment: id, reason: code }); throw new BankError(code); };
+    if (!p) refuse('unknown_payment');
+    let a;
+    try { a = decodeApproval(bytes); } catch { refuse('malformed_approval'); }
+    const c = this.card(p.card);
+    if (!same(a.digest, p.digest)) refuse('approval_is_for_another_payment');
+    if (!await verify(c.key, a.sig, a.signed)) refuse('bad_card_signature');
+    const duress = same(a.tag, await statusTag(c.macKey, a.body, STATUS.duress));
+    if (!duress && !same(a.tag, await statusTag(c.macKey, a.body, STATUS.normal))) refuse('bad_status_tag');
+
+    if (p.state !== 'pending') refuse('already_used');
+    if (this.now() > p.expires) { p.state = 'expired'; refuse('expired'); }
+    if (a.counter <= c.counter) refuse('old_counter');
+    if (c.frozen) refuse('card_frozen');
+    if (p.amount > c.balance && !duress) refuse('insufficient_funds');
+    c.counter = a.counter;
+    if (duress) {
+      p.state = 'held'; c.alert = true;
+      this.note('duress_alert', { payment: id, card: p.card });
+    } else {
+      p.state = 'paid'; c.balance -= p.amount;
+      this.note('payment_paid', { payment: id, amount: p.amount });
+    }
+    return this.publicView(id);
+  }
+  // What shops and phones may see. A held payment looks like a paid one.
+  publicView(id) {
+    const p = this.payments.get(id);
+    if (!p) throw new BankError('unknown_payment');
+    const expired = p.state === 'pending' && this.now() > p.expires;
+    return { id, amount: p.amount, payee: p.payee, state: p.state === 'held' ? 'paid' : expired ? 'expired' : p.state };
+  }
+}
+
+// ---- card.js
+// Virtual card. It speaks the same APDUs as the planned NFC firmware.
+
+class Card {
+  static async create(opts = {}) {
+    const c = new Card();
+    c.now = opts.now ?? (() => Date.now());
+    c.settleMs = opts.settleMs ?? 1000;   // ignore fingers until the screen has been readable this long
+    c.timeoutMs = opts.timeoutMs ?? 60000;
+    c.keys = await newKeyPair();
+    c.pub = await exportPub(c.keys.publicKey);
+    c.counter = 0; c.fails = 0; c.locked = false; c.selected = false; c.working = false;
+    c.state = 'blank'; c.request = null; c.result = null; c.onchange = () => {};
+    return c;
+  }
+  async load({ cardId, macKey, bankPub }) {
+    this.cardId = cardId; this.macKey = macKey; this.bankKey = await importPub(bankPub);
+    this.set('idle');
+  }
+  set(state) { this.state = state; this.onchange(state); }
+  tick() { if (this.state === 'waiting' && !this.working && this.now() - this.shownAt > this.timeoutMs) { this.request = null; this.set('declined'); } }
+
+  async transmit(cmd) {
+    const reply = (sw, data = new Uint8Array(0)) => concat(data, [sw >> 8, sw & 255]);
+    if (cmd.length < 4) return reply(SW.WRONG_LENGTH);
+    const [cla, ins] = cmd;
+    let data = new Uint8Array(0);
+    if (cmd.length > 5) {
+      const n = cmd[4];
+      if (cmd.length !== 5 + n && cmd.length !== 6 + n) return reply(SW.WRONG_LENGTH);
+      data = cmd.slice(5, 5 + n);
+    }
+    if (cla === 0x00 && ins === INS.SELECT) { this.selected = same(data, AID); return reply(this.selected ? SW.OK : 0x6a82); }
+    if (cla !== 0x80) return reply(SW.BAD_CLA);
+    if (!this.selected || this.state === 'blank') return reply(SW.NOT_SELECTED);
+    this.tick();
+    if (ins === INS.INFO) return reply(SW.OK, concat([1], this.cardId));
+    if (ins === INS.PUT) return reply(await this.put(data));
+    if (ins === INS.CANCEL) {
+      if (this.working) return reply(SW.BUSY);
+      this.request = this.result = null;
+      if (!this.locked) this.set('idle');
+      return reply(SW.OK);
+    }
+    if (ins === INS.RESULT) {
+      if (this.locked) return reply(SW.LOCKED);
+      if (this.state === 'waiting') return reply(SW.PENDING);
+      if (this.state === 'approved') return reply(SW.OK, this.result);
+      return reply(this.state === 'declined' ? SW.DECLINED : SW.NO_REQUEST);
+    }
+    return reply(SW.BAD_INS);
+  }
+
+  async put(data) {
+    if (this.locked) return SW.LOCKED;
+    if (this.state === 'waiting' || this.working) return SW.BUSY; // never swap a request on screen
+    this.working = true;
+    try {
+      if (data.length <= SIG_LEN) return SW.BAD_DATA;
+      const bytes = data.slice(0, -SIG_LEN);
+      if (!await verify(this.bankKey, data.slice(-SIG_LEN), bytes)) return SW.BAD_BANK_SIG;
+      let r;
+      try { r = decodeRequest(bytes); } catch { return SW.BAD_DATA; }
+      if (!same(r.cardId, this.cardId)) return SW.BAD_DATA;
+      this.request = r; this.requestBytes = bytes; this.result = null; this.shownAt = this.now();
+      this.set('waiting');
+      return SW.OK;
+    } finally { this.working = false; }
+  }
+
+  // Called by the fingerprint sensor: 'owner', 'duress' or anything else.
+  async finger(who) {
+    this.tick();
+    if (this.state !== 'waiting' || this.working) return 'ignored';
+    if (this.now() - this.shownAt < this.settleMs) return 'too_soon';
+    if (who !== 'owner' && who !== 'duress') {
+      if (++this.fails >= 3) { this.locked = true; this.request = null; this.set('locked'); return 'locked'; }
+      this.onchange(this.state);
+      return 'no_match';
+    }
+    this.working = true;
+    try {
+      this.fails = 0;
+      this.counter += 1; // the firmware must store this before signing
+      const body = approvalBody(await sha256(this.requestBytes), this.counter);
+      const signed = concat(body, await statusTag(this.macKey, body, STATUS[who === 'duress' ? 'duress' : 'normal']));
+      this.result = concat(signed, await sign(this.keys.privateKey, signed));
+      this.set('approved');
+      return 'approved';
+    } finally { this.working = false; }
+  }
+  decline() { if (this.state === 'waiting' && !this.working) { this.request = null; this.set('declined'); } }
+}
+
+const $ = i => document.getElementById(i), eur = c => '€' + (c / 100).toLocaleString('en-IE', { minimumFractionDigits: 2 });
+const WHY = {
+  already_used: ['Second copy refused.', 'The payment went through once. The bank pays each request only once.'],
+  approval_is_for_another_payment: ['Blocked by the bank.', 'The approval is tied to the payment you saw, so it is useless for the attacker’s.'],
+  expired: ['Blocked by the bank.', 'The approval arrived after the two-minute limit.'],
+  card_frozen: ['Blocked by the bank.', 'The card is frozen.'], insufficient_funds: ['Refused by the bank.', 'The balance is too low.'],
+  over_limit: ['Refused by the bank.', 'The limit is €1,000 per payment.'], bad_payee: ['Check the payee.', 'Use plain Latin letters, digits and punctuation, up to 32 characters.'], bad_amount: ['Check the amount.', 'Enter an amount such as 25.00.'] };
+let bank, card, id, cur = null, skew = 0;
+const outcome = (a, b = '') => { $('outcome').textContent = a; const s = document.createElement('small'); s.textContent = b; $('outcome').append(s); };
+const log = (who, what, bytes, bad) => { const li = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'); a.textContent = who; s.textContent = what; if (bad) s.className = 'bad'; li.append(a, s); if (bytes) { const c = document.createElement('code'); c.textContent = hex(bytes); li.append(c); } $('log').prepend(li); while ($('log').children.length > 40) $('log').lastChild.remove(); };
+const fail = e => { const w = WHY[e.code] ?? ['Refused.', e.code ?? 'Unexpected error: ' + e.message]; $('dec').textContent = 'Refused'; log('Bank', 'Refused: ' + (e.code ?? e.message).replaceAll('_', ' '), null, true); outcome(...w); };
+function draw() {
+  const r = card.request, s = card.state, T = { idle: ['Ready', '', ''], waiting: ['Approve payment?', r && eur(r.amount), r && 'to ' + r.payee], approved: ['Approved', r && eur(r.amount), r && 'to ' + r.payee], declined: ['Declined', '', 'Nothing was signed'], locked: ['Card locked', '', 'Contact your bank'] }[s];
+  ['l1', 'l2', 'l3'].forEach((k, i) => { const e = $(k); e.textContent = T[i] || ''; e.removeAttribute('textLength'); if (e.getComputedTextLength() > 254) { e.setAttribute('textLength', 254); e.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } });
+  $('live').textContent = s === 'waiting' ? (card.fails ? `Finger not recognised. ${3 - card.fails} ${card.fails === 2 ? 'try' : 'tries'} left.` : 'Read the screen, then press a finger.') : '';
+  document.querySelectorAll('.keys button').forEach(b => b.disabled = s !== 'waiting');
+  const c = bank.cards.get(id); $('bal').textContent = eur(c.balance);
+  $('stat').textContent = s === 'locked' ? 'Locked' : c.frozen ? 'Frozen' : c.alert ? 'Duress alert' : 'Active';
+  $('freeze').textContent = c.frozen ? 'Unfreeze card' : 'Freeze card'; $('send').disabled = s === 'waiting' || s === 'locked';
+}
+let last;
+const redraw = s => { draw(); if (s !== last) { last = s; $('card').classList.remove('flash'); void $('card').getBoundingClientRect(); $('card').classList.add('flash'); } };
+const tx = async (ins, d) => splitResponse(await card.transmit(apdu(ins, d)));
+async function issue() {
+  bank ??= await Bank.create({ now: () => Math.floor(Date.now() / 1000) + skew });
+  card = await Card.create({ settleMs: 600 }); const p = await bank.personalise(card.pub); id = hex(p.cardId);
+  await card.load(p); await tx(INS.SELECT, AID); cur = null; card.onchange = redraw; draw(); $('says').textContent = ''; $('dec').textContent = 'None yet';
+}
+async function send() {
+  const mode = $('attack').value, raw = $('amount').value.trim().replace(',', '.');
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(raw)) return fail({ code: 'bad_amount' });
+  const shown = Math.round(parseFloat(raw) * 100), payee = $('payee').value.trim();
+  await tx(INS.CANCEL); cur = null; $('says').textContent = ''; $('dec').textContent = 'None yet';
+  try {
+    const p = await bank.createPayment({ card: id, amount: mode === 'lie' ? shown * 10 : shown, payee });
+    log('Bank to phone', 'Signed payment request', p.request);
+    const req = p.request.slice();
+    if (mode === 'alter') { new DataView(req.buffer).setUint32(37, shown * 10); log('Phone', `Changes the amount to ${eur(shown * 10)}`, null, true); }
+    $('says').textContent = `Pay ${eur(shown)} to ${payee}?`;
+    const { sw } = await tx(INS.PUT, req); log('Phone to card', 'Payment request', req);
+    if (sw === SW.BAD_BANK_SIG) { log('Card', 'Refused: the bank’s signature does not match', null, true); $('says').textContent = ''; return outcome('Blocked by the card.', 'The amount was changed after the bank signed it, so the card won’t even display it.'); }
+    if (sw !== SW.OK) return outcome('The card refused the request.', 'Status ' + sw.toString(16));
+    cur = { p, mode, shown }; outcome('Waiting for you.', 'Compare the phone with the card before you press a finger.');
+  } catch (e) { fail(e); }
+}
+async function press(who) {
+  const now = cur, r = await card.finger(who);
+  if (r === 'too_soon') { $('live').textContent = 'Too soon. Read the screen first.'; return; }
+  if (r === 'locked') { log('Card', 'Locked after three wrong fingers', null, true); return outcome('Card locked.', 'Three wrong fingers. Issue a new card to continue.'); }
+  if (r !== 'approved' || !now) return;
+  const { data } = await tx(INS.RESULT); log('Card to phone', 'Signed approval', data);
+  const { p, mode, shown } = now;
+  try {
+    let target = p.id;
+    if (mode === 'move') { const q = await bank.createPayment({ card: id, amount: 50000, payee: 'Attacker' }); target = q.id; log('Phone', 'Attaches the approval to a €500.00 payment to Attacker', null, true); }
+    if (mode === 'late') { skew += 180; log('Phone', 'Waits three minutes', null, true); }
+    log('Phone to bank', 'Approval', data);
+    await bank.submitApproval(target, data);
+    const held = bank.payments.get(p.id).state === 'held'; $('dec').textContent = held ? 'Held, alert raised' : 'Paid'; $('says').textContent = 'Payment approved'; draw();
+    log('Bank', held ? 'Duress detected: money held' : 'Approval valid: paid', null, held);
+    if (mode === 'replay') { log('Phone to bank', 'The same approval again', data, true); await bank.submitApproval(target, data); }
+    else if (held) outcome('Held by the bank.', 'The phone says “approved”, so an attacker sees nothing unusual. No money moved and the bank has an alert.');
+    else if (mode === 'lie') outcome('The attack worked.', `The phone showed ${eur(shown)}, but the card showed ${eur(p ? shown * 10 : 0)} and you approved it. The card’s screen helps only if you read it.`);
+    else outcome('Paid.', 'The bank checked the card’s signature, the amount, the payee and that the request was new.');
+  } catch (e) { fail(e); if (mode === 'replay' && e.code === 'already_used') $('dec').textContent = 'Paid once'; }
+  draw();
+}
+$('send').onclick = send;
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => press(b.dataset.f));
+$('no').onclick = () => { const m = cur?.mode; card.decline(); $('says').textContent = ''; log('Card', 'Declined'); outcome('Declined.', m === 'lie' ? 'You caught it: the phone and the card showed different amounts.' : 'Nothing was signed, so nothing can be paid.'); };
+$('freeze').onclick = () => { bank.freeze(id, !bank.cards.get(id).frozen); draw(); };
+$('fresh').onclick = async () => { await issue(); log('Bank', 'New card issued'); outcome('New card ready.', 'It has its own key and a fresh balance.'); };
+setInterval(() => { if (card) { const w = card.state; card.tick(); if (w !== card.state) outcome('Timed out.', 'The card cleared the request after a minute.'); } }, 1000);
+if (!globalThis.crypto?.subtle) outcome('This page needs a secure address.', 'Open it as a local file, on localhost or over https.');
+else issue().catch(e => outcome('Could not start.', e.message));
+</script></body></html>
