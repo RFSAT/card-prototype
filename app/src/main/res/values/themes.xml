@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Card" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ink</item>
+        <item name="colorOnPrimary">@color/ground</item>
+        <item name="colorSecondaryContainer">@color/ink</item>
+        <item name="colorOnSecondaryContainer">@color/ground</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+    </style>
+</resources>

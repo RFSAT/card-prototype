@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Signing Card</string>
+    <string name="mode_phone">Phone</string>
+    <string name="mode_card">Card</string>
+    <string name="phone_help">This phone carries the messages. Nothing it shows is trusted.</string>
+    <string name="address">Bank address</string>
+    <string name="address_hint" translatable="false">192.168.1.20:8080</string>
+    <string name="payee">Pay to</string>
+    <string name="payee_default">Example Shop</string>
+    <string name="amount">Amount in euros</string>
+    <string name="amount_default" translatable="false">25.00</string>
+    <string name="amount_help">Enter an amount such as 25.00.</string>
+    <string name="attack">What this phone does</string>
+    <string-array name="attacks">
+        <item>Behaves honestly</item>
+        <item>Changes the amount in the request</item>
+        <item>Requests 10 times more than it shows</item>
+        <item>Sends the approval twice</item>
+        <item>Uses the approval for another payment</item>
+    </string-array>
+    <string name="pay">Start payment</string>
+    <string name="same_card">Use the card on this phone</string>
+    <string name="start_hint">Start a payment, then hold the card phone against this one.</string>
+    <string name="hold_card">Hold the card phone against the back of this one.</string>
+    <string name="switch_to_card">Switch to Card and approve there. Then come back and press “Use the card on this phone” again.</string>
+    <string name="pay_line">Pay %1$s to %2$s?</string>
+    <string name="need_address">Enter the bank address</string>
+    <string name="check_payee">Check the payee</string>
+    <string name="check_amount">Check the amount</string>
+    <string name="no_nfc">This phone has no NFC. You can still use both parts on this phone.</string>
+    <string name="nfc_off">NFC is off. Turn it on in Settings to use two phones.</string>
+    <string name="bank_name">Example Bank</string>
+    <string name="card_blank">No card yet</string>
+    <string name="card_blank_help">Issue a card to begin</string>
+    <string name="card_ready">Ready</string>
+    <string name="card_ready_help">Hold against the paying phone</string>
+    <string name="card_approve">Approve payment?</string>
+    <string name="card_to">to %1$s</string>
+    <string name="card_approved">Approved</string>
+    <string name="card_tap_again">Tap the paying phone again</string>
+    <string name="card_declined">Declined</string>
+    <string name="card_nothing">Nothing was signed</string>
+    <string name="card_locked">Card locked</string>
+    <string name="card_locked_help">Issue a new card</string>
+    <string name="approve">Approve</string>
+    <string name="decline">Decline</string>
+    <string name="duress_note">Test only: press and hold Approve to act as the duress finger. The phone can’t tell your fingers apart.</string>
+    <string name="tries_left">Finger not recognised. Tries left: %1$d</string>
+    <string name="prompt_title">Pay %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="issue">Issue a new card</string>
+    <string name="issue_title">Issue a new card</string>
+    <string name="issue_go">Issue</string>
+    <string name="token">Admin token from the server</string>
+    <string name="key_gone">A fingerprint or face was added after this card was issued, so its key was destroyed. Issue a new card.</string>
+    <string name="key_error">The card’s key could not be used.</string>
+    <string name="need_finger">Add a fingerprint in the phone’s settings first. The card’s key needs it.</string>
+</resources>

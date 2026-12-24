@@ -1,0 +1,63 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+      - name: Read app version
+        run: echo "APP_VERSION=$(grep -oP 'val appVersion = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Decode release keystore
+        # Same repository secrets as the other RFSAT apps. Without them CI builds a debug APK instead.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "HAS_KEYSTORE=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing secrets in this repository: building a debug APK. Its signature changes with every build, so uninstall the old one first."
+          fi
+      - name: Build signed release APK
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon :app:assembleRelease
+          mkdir -p dist && cp app/build/outputs/apk/release/app-release.apk "dist/SigningCard_v${APP_VERSION}-release.apk"
+      - name: Build debug APK
+        if: env.HAS_KEYSTORE != 'true'
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug
+          mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk "dist/SigningCard_v${APP_VERSION}-debug.apk"
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SigningCard-v${{ env.APP_VERSION }}
+          path: dist/*.apk
+          if-no-files-found: error

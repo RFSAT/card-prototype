@@ -1,27 +1,32 @@
-# Signing card prototype
+# Signing Card for Android
 
-A simulated bank and a virtual payment card with its own screen and fingerprint sensor.
-Lab software: it handles no real cards or money.
+Lab app for a payment card that shows what it signs. It handles no real cards or money.
 
-- **Try it:** open `web/card-prototype.html` in a browser. Nothing to install.
-- **Run the tests:** `npm test` (Node.js 20 or later, no packages needed).
-- **Run the bank server:** `npm start`, then open http://127.0.0.1:8080. It prints an admin token for issuing and freezing cards.
-- **Let a phone reach the server:** set `HOST=0.0.0.0`. Traffic is unencrypted, so use a private lab network.
-- **After changing `src/` or `web/page.html`:** `npm run build`.
+- **Phone mode** plays the untrusted paying phone. It passes messages between the bank and the card, and can misbehave on purpose.
+- **Card mode** plays the card, until the hardware exists. It shows the amount and payee and signs after a fingerprint or face match.
 
-The web page runs its own bank inside the browser and does not use the server. The server is for the Android app. It keeps everything in memory, so cards must be issued again after a restart.
+Needs Android 11 or later with a fingerprint or strong face unlock set up. Two phones need NFC. One phone can play both parts without it.
 
-| File | What it is |
-|---|---|
-| `PROTOCOL.md` | Message format for the app and firmware |
-| `src/protocol.js` | Encoding, signatures, NFC commands |
-| `src/bank.js` | Bank rules |
-| `src/card.js` | Virtual card |
-| `server/server.js` | Bank over HTTP |
-| `test/vectors.json` | Known-good messages for checking other versions |
+## Try it
 
-## Known limits
+1. On the PC, start the lab bank from the `_RFSAT-CreditCard` folder: `start-bank.cmd`. It needs Node.js 20 or later and prints the address and an admin token.
+2. In **Card** mode press **Issue a new card** and enter the bank address and token. Issue the card again after each bank restart.
+3. In **Phone** mode on the other phone, enter the bank address and press **Start payment**.
+4. Hold the phones back to back. Separate them, read the card's screen and approve. Hold them together again to finish.
 
-- The shared status key is sent to the card in clear when it is issued.
-- Anyone who can reach the server can create a payment request. Only the card can approve one.
-- Fingers are buttons here. Real sensor accuracy is not modelled.
+With one phone, press **Use the card on this phone** in place of each tap.
+
+On Samsung phones, set NFC to **Standard** mode. Basic mode can stop a phone acting as a card.
+
+## Build
+
+GitHub Actions tests and builds every push; the APK is attached to the run. With the usual `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` repository secrets it is a signed release APK, otherwise a debug APK.
+
+`./gradlew :app:testDebugUnitTest -PbankDir=<path to _RFSAT-CreditCard>` runs the same tests against the real lab bank.
+
+The message format is described in `PROTOCOL.md` in the `_RFSAT-CreditCard` folder. `app/src/test/resources/vectors.json` is a copy of its sample messages.
+
+## Limits
+
+- Android doesn't say which finger matched, so press and hold **Approve** to act as the duress finger.
+- Traffic to the bank is plain HTTP. Use a private network.
