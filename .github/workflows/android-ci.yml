@@ -24,21 +24,41 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
       - name: Read app version
-        run: echo "APP_VERSION=$(grep -oP 'val appVersion = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
+        run: |
+          V=$(grep -oP 'val appVersion = "\K[^"]+' app/build.gradle.kts)
+          IFS=. read -r MA MI PA <<< "$V"
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "APP_BUILD=$((MA * 10000 + MI * 100 + PA))" >> "$GITHUB_ENV"
+
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
-      - name: Decode release keystore
-        # Same repository secrets as the other RFSAT apps. Without them CI builds a debug APK instead.
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest
+
+      - name: Check signing secrets
+        # Same names as the other RFSAT apps. Reports which are visible, never their values.
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          missing=""
+          for n in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -n "${!n}" ]; then echo "$n: set"; else echo "$n: NOT visible"; missing="$missing $n"; fi
+          done
+          if [ -z "$missing" ]; then
             echo "HAS_KEYSTORE=true" >> "$GITHUB_ENV"
           else
-            echo "::warning::No signing secrets in this repository: building a debug APK. Its signature changes with every build, so uninstall the old one first."
+            echo "HAS_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "::warning::Missing repository secrets:${missing}. Add them under Settings > Secrets and variables > Actions. No APK or AAB was built."
           fi
-      - name: Build signed release APK
+
+      - name: Decode release keystore
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build signed release APK and Google Play bundle (AAB)
         if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.jks
@@ -46,18 +66,29 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon :app:assembleRelease
-          mkdir -p dist && cp app/build/outputs/apk/release/app-release.apk "dist/SigningCard_v${APP_VERSION}-release.apk"
-      - name: Build debug APK
-        if: env.HAS_KEYSTORE != 'true'
-        run: |
-          ./gradlew --no-daemon :app:assembleDebug
-          mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk "dist/SigningCard_v${APP_VERSION}-debug.apk"
+          mkdir -p dist
+          ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          # Refuse to deliver an unsigned bundle: Play rejects it.
+          jarsigner -verify "$AAB" | tee /tmp/verify.txt
+          grep -q "jar verified" /tmp/verify.txt
+          cp "$AAB" "dist/SigningCard_v${APP_VERSION}_build${APP_BUILD}.aab"
+          cp app/build/outputs/apk/release/app-release.apk "dist/SigningCard_v${APP_VERSION}_build${APP_BUILD}-release.apk"
+
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+
       - uses: actions/upload-artifact@v7
+        if: env.HAS_KEYSTORE == 'true'
         with:
-          name: SigningCard-v${{ env.APP_VERSION }}
-          path: dist/*.apk
+          name: SigningCard-v${{ env.APP_VERSION }}-apk
+          path: dist/*-release.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: env.HAS_KEYSTORE == 'true'
+        with:
+          name: SigningCard-v${{ env.APP_VERSION }}-play-bundle
+          path: dist/*.aab
           if-no-files-found: error
